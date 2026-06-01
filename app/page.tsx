@@ -14,6 +14,7 @@ import {
   Users,
   Monitor
 } from "lucide-react";
+import { getStoredSession, login } from "./lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,35 +33,26 @@ export default function LoginPage() {
   const [activePreset, setActivePreset] = useState<string | null>(null);
 
   useEffect(() => {
-    const userRole = localStorage.getItem("vendor_monitor_role");
-    if (userRole === "manufacturer") router.push("/manufacturer");
-    else if (userRole === "reseller") router.push("/reseller");
-    else if (userRole === "client") router.push("/client");
+    const { role, token } = getStoredSession();
+    if (!token) return;
+    if (role === "manufacturer") router.push("/manufacturer");
+    else if (role === "reseller") router.push("/reseller");
+    else if (role === "client") router.push("/client");
   }, [router]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setIsLoading(true);
 
-    setTimeout(() => {
-      if (email === CREDENTIALS.manufacturer.email && password === CREDENTIALS.manufacturer.password) {
-        localStorage.setItem("vendor_monitor_role", "manufacturer");
-        localStorage.setItem("vendor_monitor_email", email);
-        router.push(CREDENTIALS.manufacturer.redirect);
-      } else if (email === CREDENTIALS.reseller.email && password === CREDENTIALS.reseller.password) {
-        localStorage.setItem("vendor_monitor_role", "reseller");
-        localStorage.setItem("vendor_monitor_email", email);
-        router.push(CREDENTIALS.reseller.redirect);
-      } else if (email === CREDENTIALS.client.email && password === CREDENTIALS.client.password) {
-        localStorage.setItem("vendor_monitor_role", "client");
-        localStorage.setItem("vendor_monitor_email", email);
-        router.push(CREDENTIALS.client.redirect);
-      } else {
-        setError("Invalid email or password. Please check your credentials.");
-        setIsLoading(false);
-      }
-    }, 1200);
+    try {
+      const session = await login(email.trim(), password);
+      const redirect = session.role === "manufacturer" ? "/manufacturer" : `/${session.role}`;
+      router.push(redirect);
+    } catch (err: any) {
+      setError(err?.message || "Invalid email or password. Please check your credentials.");
+      setIsLoading(false);
+    }
   };
 
   const applyPreset = (role: "manufacturer" | "reseller" | "client") => {
@@ -85,7 +77,7 @@ export default function LoginPage() {
             <Cpu className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mt-2">
-            SIGMATRONICS
+            VENDMONITOR
           </h1>
           <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Vendor Monitor</p>
         </div>
@@ -113,7 +105,7 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setActivePreset(null); }}
-                  placeholder="admin@sigmatronics.com"
+                  placeholder="admin@vendmonitor.com"
                   className="w-full bg-blue-50 border-2 border-blue-100 rounded-xl py-3 pl-11 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-200 transition-all font-semibold"
                 />
               </div>
@@ -214,7 +206,7 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-6 text-center text-xs text-slate-400 font-semibold">
-          SigmaTronics Vending Systems Inc. &copy; 2026 — All Rights Reserved.
+          Vendmonitor Vending Systems Inc. &copy; 2026 — All Rights Reserved.
         </div>
       </div>
     </div>

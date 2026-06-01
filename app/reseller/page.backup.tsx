@@ -245,7 +245,7 @@ export default function ResellerDashboard() {
               <Users className="w-4 h-4 text-white" />
             </div>
             <div className="leading-none">
-              <p className="text-sm font-black text-zinc-900 tracking-tight">SIGMATRONICS</p>
+              <p className="text-sm font-black text-zinc-900 tracking-tight">VENDMONITOR</p>
               <p className="text-[9px] font-black uppercase tracking-widest text-blue-600 mt-0.5">Reseller Console</p>
             </div>
           </div>
@@ -299,7 +299,7 @@ export default function ResellerDashboard() {
               </span>
             </div>
             <h2 className="text-2xl font-black text-zinc-900">{NAV_ITEMS.find(n => n.id === activeTab)?.label}</h2>
-            <p className="text-sm text-zinc-500 font-medium mt-1">SigmaTronics Vending Network — Reseller View</p>
+            <p className="text-sm text-zinc-500 font-medium mt-1">Vendmonitor Vending Network — Reseller View</p>
           </div>
           <div className="hidden md:flex items-center gap-4">
             <div className="text-center">
@@ -755,7 +755,7 @@ export default function ResellerDashboard() {
       {/* Footer */}
       <footer className="border-t border-zinc-200 bg-white mt-8 py-5 px-6">
         <div className="max-w-screen-2xl mx-auto flex items-center justify-between text-xs text-zinc-400 font-semibold">
-          <span>SigmaTronics Vendor Monitor &copy; 2026 — Reseller Console</span>
+          <span>Vendmonitor &copy; 2026 — Reseller Console</span>
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Network Healthy</span>
         </div>
       </footer>

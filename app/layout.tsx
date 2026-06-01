@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SigmaTronics Vendor Monitor",
+  title: "Vendmonitor",
   description: "Advanced IoT Vending Machine Telemetry & Fleet Management Platform",
 };
 
