@@ -43,8 +43,11 @@ interface Transaction {
 }
 interface Product { id?: string; name: string; description: string; }
 interface KYCUser {
-  firstName: string; lastName: string; email: string; role: string;
-  status: "Completed" | "Pending";
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  kycProfileStatus: string;
 }
 interface RevenueRecord {
   startDate: string;
@@ -74,10 +77,17 @@ function StatusBadge({ status }: { status: string }) {
     ONLINE: "bg-emerald-50 text-emerald-700 border-emerald-200",
     OFFLINE: "bg-red-50 text-red-600 border-red-200",
     Completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    Verified: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    Success: "bg-emerald-50 text-emerald-700 border-emerald-200",
     Refunded: "bg-amber-50 text-amber-700 border-amber-200",
     RefundFailed: "bg-red-50 text-red-600 border-red-200",
     Failed: "bg-red-50 text-red-600 border-red-200",
     Pending: "bg-orange-50 text-orange-700 border-orange-200",
+    "Not Completed": "bg-red-50 text-red-600 border-red-200",
+    "API Error": "bg-red-50 text-red-600 border-red-200",
+    Error: "bg-red-50 text-red-600 border-red-200",
+    "Not Found": "bg-red-50 text-red-600 border-red-200",
+    Unknown: "bg-gray-50 text-gray-500 border-gray-200",
   };
   return (
     <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${map[status] ?? "bg-gray-50 text-gray-500 border-gray-200"}`}>
@@ -249,6 +259,7 @@ export default function ManufacturerConsole() {
   const [products, setProducts] = useState<Product[]>([]);
   const [kycUsers, setKycUsers] = useState<KYCUser[]>([]);
   const [revenueRecords, setRevenueRecords] = useState<RevenueRecord[]>([]);
+  const isKycCompleted = (status: string) => /complete|verified|success/i.test(status);
 
   /* Toast */
   const [toasts, setToasts] = useState<{ id: string; message: string }[]>([]);
@@ -306,14 +317,12 @@ export default function ManufacturerConsole() {
   const refreshData = useCallback(async () => {
     setLoading(true);
     try {
-      const [machinePayload, txPayload, productPayload, kycPayload, revenuePayload] =
-        await Promise.all([
-          api.dashboard.machines({ page: 0, size: 500 }),
-          api.dashboard.transactions({ page: 0, size: 500 }),
-          api.product.list(),
-          api.user.kycStatus().catch(() => null),
-          api.dashboard.revenue().catch(() => null),
-        ]);
+      const [machinePayload, txPayload, productPayload, revenuePayload] = await Promise.all([
+        api.dashboard.machines({ page: 0, size: 500 }),
+        api.dashboard.transactions({ page: 0, size: 500 }),
+        api.product.list(),
+        api.dashboard.revenue().catch(() => null),
+      ]);
 
       /* Machines */
       setMachines(
@@ -357,19 +366,6 @@ export default function ManufacturerConsole() {
         }))
       );
 
-      /* KYC */
-      if (kycPayload) {
-        setKycUsers(
-          getItems<any>(kycPayload).map(item => ({
-            firstName: item.firstName ?? "",
-            lastName: item.lastName ?? "",
-            email: item.emailAddress ?? item.email ?? "",
-            role: item.role ?? "",
-            status: item.kycProfileStatus === "Completed" ? "Completed" : "Pending",
-          }))
-        );
-      }
-
       /* Revenue */
       if (revenuePayload) {
         const records = getItems<any>(revenuePayload);
@@ -389,13 +385,43 @@ export default function ManufacturerConsole() {
     }
   }, []);
 
+  const fetchKycStatus = useCallback(async () => {
+    setLoading(true);
+    try {
+      const payload = await api.user.kycStatus().catch(() => null);
+      if (!payload) {
+        setKycUsers([]);
+        return;
+      }
+
+      const items = getItems<any>(payload);
+      setKycUsers(
+        items.map(item => ({
+          firstName: item.firstName ?? "",
+          lastName: item.lastName ?? "",
+          email: item.emailAddress ?? item.email ?? "",
+          role: item.role ?? "",
+          kycProfileStatus: item.kycProfileStatus ?? item.KycProfileStatus ?? item.status ?? "Unknown",
+        }))
+      );
+    } catch (err: any) {
+      addToast(err?.message ?? "Failed to load KYC status.");
+      setKycUsers([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated) {
       refreshData();
       fetchDropdownUsers();
       fetchProfile();
+      if (activeTab === "kyc") {
+        fetchKycStatus();
+      }
     }
-  }, [isAuthenticated, refreshData, fetchDropdownUsers]);
+  }, [isAuthenticated, refreshData, fetchDropdownUsers, fetchKycStatus, activeTab]);
 
   useEffect(() => {
     if (isAuthenticated && activeTab === "profile") {
@@ -1027,19 +1053,18 @@ export default function ManufacturerConsole() {
                 <p className="text-2xl font-bold text-gray-900 mt-1">{kycUsers.length}</p>
               </div>
               <div className="bg-white rounded-lg border border-gray-200 p-4">
-                <p className="text-xs font-semibold text-gray-500 uppercase">Verified</p>
-                <p className="text-2xl font-bold text-emerald-600 mt-1">{kycUsers.filter(u => u.status === "Completed").length}</p>
+                <p className="text-xs font-semibold text-gray-500 uppercase">Completed</p>
+                <p className="text-2xl font-bold text-emerald-600 mt-1">{kycUsers.filter(u => isKycCompleted(u.kycProfileStatus)).length}</p>
               </div>
               <div className="bg-white rounded-lg border border-gray-200 p-4">
-                <p className="text-xs font-semibold text-gray-500 uppercase">Pending</p>
-                <p className="text-2xl font-bold text-orange-600 mt-1">{kycUsers.filter(u => u.status === "Pending").length}</p>
+                <p className="text-xs font-semibold text-gray-500 uppercase">Not Completed</p>
+                <p className="text-2xl font-bold text-red-600 mt-1">{kycUsers.filter(u => !isKycCompleted(u.kycProfileStatus)).length}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1.5fr] gap-6">
-              {/* User Creation Form */}
-              <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-4 shadow-sm h-fit">
-                <h2 className="text-base font-bold text-gray-900 border-b border-gray-150 pb-2">Register a New User</h2>
+              <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm h-fit">
+                <h2 className="text-base font-bold text-gray-900 border-b border-gray-150 pb-2 mb-4">Register a New User</h2>
                 <form onSubmit={handleCreateUser} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -1068,7 +1093,6 @@ export default function ManufacturerConsole() {
                 </form>
               </div>
 
-              {/* Registered Users & KYC List */}
               <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm h-fit">
                 <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
                   <h3 className="text-sm font-semibold text-gray-700">KYC Status Profiles</h3>
@@ -1081,7 +1105,7 @@ export default function ManufacturerConsole() {
                           <th className="px-4 py-3 text-left">Name</th>
                           <th className="px-4 py-3 text-left">Email</th>
                           <th className="px-4 py-3 text-left">Role</th>
-                          <th className="px-4 py-3 text-center">Status</th>
+                          <th className="px-4 py-3 text-left">KYC Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200">
@@ -1090,10 +1114,10 @@ export default function ManufacturerConsole() {
                             <td className="px-4 py-3 font-semibold text-gray-900">{u.firstName} {u.lastName}</td>
                             <td className="px-4 py-3 text-sm text-blue-600">{u.email}</td>
                             <td className="px-4 py-3 text-sm text-gray-600">{u.role}</td>
-                            <td className="px-4 py-3 text-center"><StatusBadge status={u.status} /></td>
+                            <td className="px-4 py-3 text-center"><StatusBadge status={u.kycProfileStatus || "Unknown"} /></td>
                           </tr>
                         )) : (
-                          <tr><td colSpan={4} className="px-4 py-10 text-center text-gray-400">No KYC records found</td></tr>
+                          <tr><td colSpan={4} className="px-4 py-10 text-center text-gray-400">No users found</td></tr>
                         )}
                       </tbody>
                     </table>

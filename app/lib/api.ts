@@ -141,6 +141,7 @@ export const api = {
     create: (body: any) => request<any>("/Machine", { method: "PUT", body: JSON.stringify(body) }),
     idNames: (query?: Query) => request<any>("/Machine/idnames", {}, query),
     assign: (id: string, body: any) => request<any>(`/Machine/${encodeURIComponent(id)}/assignment`, { method: "PUT", body: JSON.stringify(body) }),
+    bulkAssign: (body: any) => request<any>("/Machine/bulk-assignment", { method: "PUT", body: JSON.stringify(body) }),
     update: (id: string, body: any) => request<any>(`/Machine/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
     remove: (id: string) => request<any>(`/Machine/${encodeURIComponent(id)}`, { method: "DELETE" }),
     updateResellerDetails: (id: string, body: any) => request<any>(`/Machine/${encodeURIComponent(id)}/resellerDetails`, { method: "PUT", body: JSON.stringify(body) }),

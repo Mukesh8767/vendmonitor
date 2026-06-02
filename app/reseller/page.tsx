@@ -434,7 +434,6 @@ export default function ResellerDashboard() {
   const [showMobileNav, setShowMobileNav] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [assignClientId, setAssignClientId] = useState("");
-  const [assignMachinePrefix, setAssignMachinePrefix] = useState("");
   const [assignQuantity, setAssignQuantity] = useState(1);
   const [assignPrice, setAssignPrice] = useState(1);
   const [assignStockCapacity, setAssignStockCapacity] = useState(25);
@@ -491,23 +490,22 @@ export default function ResellerDashboard() {
       }
 
       const toAssign = unassignedMachines.slice(0, assignCount);
-      await Promise.all(
-        toAssign.map(async (m) => {
-          const machineIdentifier = m.id ?? m.nameId;
-          await api.machine.assign(machineIdentifier, {
-            productId: [prodId],
-            clientId: assignClientId,
-            machineId: machineIdentifier,
-            price: assignPrice,
-            totalStockCapacity: assignStockCapacity,
-          });
-        })
-      );
+      const machineIds = toAssign.map(m => m.id).filter((id): id is string => Boolean(id));
+      if (machineIds.length !== toAssign.length) {
+        throw new Error("One or more selected machines are missing internal IDs for bulk assignment.");
+      }
+
+      await api.machine.bulkAssign({
+        machineIds,
+        productId: [prodId],
+        clientId: assignClientId,
+        price: assignPrice,
+        totalStockCapacity: assignStockCapacity,
+      });
 
       addToast(`Successfully assigned ${assignCount} machine(s) to ${clientData.firstName} ${clientData.lastName}!`);
       setShowAssignModal(false);
       setAssignClientId("");
-      setAssignMachinePrefix("");
       setAssignQuantity(1);
       setAssignPrice(1);
       setAssignStockCapacity(25);
@@ -1096,10 +1094,6 @@ export default function ResellerDashboard() {
                 <input type="number" min={1} value={assignStockCapacity} onChange={e => setAssignStockCapacity(Math.max(1, parseInt(e.target.value) || 1))} className={inputStyles + " w-full"} />
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-gray-700 uppercase block mb-2">Machine ID Prefix</label>
-                <input type="text" value={assignMachinePrefix} onChange={e => setAssignMachinePrefix(e.target.value)} placeholder="e.g. NAPK" className={inputStyles + " w-full"} />
-              </div>
             </div>
 
             <div className="flex gap-3 mt-6">
