@@ -351,7 +351,7 @@ export default function ManufacturerConsole() {
       setTransactions(
         getItems<any>(txPayload).map((item) => ({
           txId: item.easebuzzTransactionId ?? item.id ?? "",
-          machineId: item.machineId ?? "",
+          machineId: item.name ?? item.machineId ?? "",
           reference: item.reference ?? "",
           amount: Number(item.amountPaid ?? item.amount ?? 0),
           paymentMode: item.paymentMode ?? "",

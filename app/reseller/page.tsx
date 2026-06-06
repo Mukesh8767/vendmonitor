@@ -233,7 +233,7 @@ export default function ResellerDashboard() {
       setTransactions(
         getItems<any>(txPayload).map((item) => ({
           txId: item.easebuzzTransactionId ?? item.id ?? "",
-          machineId: item.machineId ?? "",
+          machineId: item.name ?? item.machineId ?? "",
           failureReason: item.failureReason ?? "N/A",
           reference: item.reference ?? "",
           amountPaid: Number(item.amountPaid ?? 0),
