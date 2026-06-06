@@ -4,6 +4,22 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_VENDMONITOR_API_URL ?? "http://loca
 
 export type UserRole = "manufacturer" | "reseller" | "client";
 
+export interface NotificationLimitAlert {
+  machineId: string;
+  machineName: string;
+  location: string;
+  smsUsed: number;
+  smsLimit: number;
+  emailUsed: number;
+  emailLimit: number;
+  smsLimitReached: boolean;
+  emailLimitReached: boolean;
+  smsPercentage: number;
+  emailPercentage: number;
+  alertType: "warning" | "critical" | string;
+  message: string;
+}
+
 type Query = Record<string, string | number | boolean | null | undefined>;
 
 export class ApiError extends Error {
@@ -77,9 +93,14 @@ async function request<T>(path: string, init: RequestInit = {}, query?: Query): 
 function unwrapArray<T = any>(payload: any): T[] {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.result)) return payload.result;
+  if (Array.isArray(payload?.Result)) return payload.Result;
   if (Array.isArray(payload?.value)) return payload.value;
+  if (Array.isArray(payload?.Value)) return payload.Value;
   if (Array.isArray(payload?.result?.items)) return payload.result.items;
+  if (Array.isArray(payload?.Result?.items)) return payload.Result.items;
+  if (Array.isArray(payload?.Result?.Items)) return payload.Result.Items;
   if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.Items)) return payload.Items;
   return [];
 }
 
@@ -94,7 +115,7 @@ export function clearSession() {
 export async function login(emailAddress: string, password: string) {
   const payload = await request<any>(`/Account/${encodeURIComponent(emailAddress)}/token`, {
     method: "POST",
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ emailAddress, password }),
   });
   const result = payload?.result ?? payload;
   const role = normalizeRole(result?.role);
@@ -167,6 +188,7 @@ export const api = {
     idNames: (query?: Query) => request<any>("/User/idnames", {}, query),
     remove: (userId: string) => request<any>(`/User/${encodeURIComponent(userId)}`, { method: "DELETE" }),
     kycStatus: () => request<any>("/User/kyc-status"),
+    inviteClient: (body: any) => request<any>("/User/invite-client", { method: "POST", body: JSON.stringify(body) }),
   },
   invitation: {
     list: () => request<any>("/Invitation"),
@@ -184,7 +206,9 @@ export const api = {
   },
   easebuzz: {
     callback: (body: any) => request<any>("/Easebuzz/callback", { method: "POST", body: JSON.stringify(body) }),
+    verifyCredentials: (body: { key: string; salt: string }) => request<any>("/Easebuzz/verify-credentials", { method: "POST", body: JSON.stringify(body) }),
   },
+
 };
 
 export function getItems<T = any>(payload: any): T[] {
