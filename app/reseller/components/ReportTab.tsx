@@ -179,11 +179,15 @@ export default function ReportTab({
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-center whitespace-nowrap">
-                      {profileKey && profileSalt ? (
                         <button
                           onClick={() => handleDownloadQr(m.id ?? m.nameId, m.price)}
-                          disabled={qrLoadingId === (m.id ?? m.nameId)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-[11px] font-semibold shadow active:scale-95 transition disabled:opacity-50 cursor-pointer"
+                          disabled={!m.qrCodeUrl || qrLoadingId === (m.id ?? m.nameId)}
+                          title={m.qrCodeUrl ? "Download QR Code" : "QR code not available"}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold shadow active:scale-95 transition disabled:opacity-50 cursor-pointer ${
+                            m.qrCodeUrl
+                              ? "bg-amber-500 hover:bg-amber-600 text-white"
+                              : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                          }`}
                         >
                           {qrLoadingId === (m.id ?? m.nameId) ? (
                             <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -194,9 +198,6 @@ export default function ReportTab({
                             </>
                           )}
                         </button>
-                      ) : (
-                        <span className="text-gray-400 text-xs">—</span>
-                      )}
                     </td>
                   </tr>
                 ))
