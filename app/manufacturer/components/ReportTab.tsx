@@ -175,7 +175,6 @@ export default function ReportTab({
                         {m.clientName}
                       </td>
                       <td className="px-4 py-2.5 text-center whitespace-nowrap">
-                        {profileKey && profileSalt ? (
                           <button
                             onClick={() =>
                               handleDownloadQr(m.id ?? m.nameId, m.price)
@@ -191,9 +190,6 @@ export default function ReportTab({
                             <Download className="w-3 h-3" />
                             <span>QR</span>
                           </button>
-                        ) : (
-                          <span className="text-gray-400 text-xs">—</span>
-                        )}
                       </td>
                     </tr>
                   ))

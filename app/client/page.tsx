@@ -11,6 +11,7 @@ import {
   getStoredSession,
   NotificationLimitAlert,
 } from "../lib/api";
+import { saveQrImage } from "../lib/qr";
 import StockAlertsTab from "../components/StockAlertsTab";
 import QuotaAlertsTab from "../components/QuotaAlertsTab";
 
@@ -91,184 +92,10 @@ export default function ClientDashboard() {
   const [qrPrice, setQrPrice] = useState(0);
   const [qrLoadingId, setQrLoadingId] = useState<string | null>(null);
 
-  /* ─── State Data (Matches User Screenshots) ─── */
-  const [machines, setMachines] = useState<VendingMachine[]>([
-    {
-      id: "Napk_0012",
-      price: 10.0,
-      totalCapacity: 25,
-      availableStock: 25,
-      status: "ONLINE",
-      lastActive: "26 May 2026, 11:20 am",
-      resellerName: "Comfyclear Rahul",
-      clientName: "Meditech Hygiene Sudhir",
-      location: "Lobby",
-      maintainerEmail: "maintainer@lobby.example",
-      maintainerPhone: "+91 90000 00012",
-      todaySales: 10.0,
-      temperature: 18.5,
-    },
-    {
-      id: "Napk_0005",
-      price: 1.0,
-      totalCapacity: 25,
-      availableStock: 0,
-      status: "OFFLINE",
-      lastActive: "1 Jan 2026, 05:30 am",
-      resellerName: "Siddharth Mishra",
-      clientName: "Abhishek Hatterkar",
-      location: "Mumbai",
-      maintainerEmail: "maintainer@mumbai.example",
-      maintainerPhone: "+91 90000 00005",
-      todaySales: 0,
-      temperature: 0,
-    },
-    {
-      id: "Napk_0004",
-      price: 1.0,
-      totalCapacity: 25,
-      availableStock: 20,
-      status: "OFFLINE",
-      lastActive: "10 Nov 2025, 01:23 pm",
-      resellerName: "Siddharth Mishra",
-      clientName: "amol dgz",
-      location: "DGZ office",
-      maintainerEmail: "dgz@maint.example",
-      maintainerPhone: "+91 90000 00004",
-      todaySales: 10.0,
-      temperature: 0,
-    },
-    {
-      id: "Napk_0001",
-      price: 1.0,
-      totalCapacity: 20,
-      availableStock: 19,
-      status: "OFFLINE",
-      lastActive: "22 May 2026, 04:40 pm",
-      resellerName: "Siddharth Mishra",
-      clientName: "siddharth mishra",
-      location: "Global",
-      maintainerEmail: "global@maint.example",
-      maintainerPhone: "+91 90000 00001",
-      todaySales: 10.0,
-      temperature: 0,
-    },
-    {
-      id: "Napk_0011",
-      price: 5.0,
-      totalCapacity: 25,
-      availableStock: 25,
-      status: "OFFLINE",
-      lastActive: "22 Apr 2026, 11:35 am",
-      resellerName: "Siddharth Mishra",
-      clientName: "Rajshri college",
-      location: "Wardha",
-      maintainerEmail: "wardha@maint.example",
-      maintainerPhone: "+91 90000 00011",
-      todaySales: 5.0,
-      temperature: 0,
-    },
-    {
-      id: "Napk_0003",
-      price: 1.0,
-      totalCapacity: 25,
-      availableStock: 10,
-      status: "OFFLINE",
-      lastActive: "22 May 2026, 05:35 pm",
-      resellerName: "Siddharth Mishra",
-      clientName: "siddharth mishra",
-      location: "sid new home",
-      maintainerEmail: "sid@maint.example",
-      maintainerPhone: "+91 90000 00003",
-      todaySales: 1.0,
-      temperature: 0,
-    },
-    {
-      id: "Napk_0006",
-      price: 1.0,
-      totalCapacity: 25,
-      availableStock: 0,
-      status: "OFFLINE",
-      lastActive: "1 Jan 2026, 05:30 am",
-      resellerName: "Siddharth Mishra",
-      clientName: "siddharth mishra",
-      location: "none",
-      maintainerEmail: "none@maint.example",
-      maintainerPhone: "+91 90000 00006",
-      todaySales: 0,
-      temperature: 0,
-    },
-    {
-      id: "Napk_0013",
-      price: 10.0,
-      totalCapacity: 25,
-      availableStock: 24,
-      status: "ONLINE",
-      lastActive: "26 May 2026, 11:19 am",
-      resellerName: "Comfyclear Rahul",
-      clientName: "Meditech Hygiene Sudhir",
-      location: "Food court",
-      maintainerEmail: "foodcourt@maint.example",
-      maintainerPhone: "+91 90000 00013",
-      todaySales: 10.0,
-      temperature: 19.2,
-    },
-  ]);
+  /* ─── State Data ─── */
+  const [machines, setMachines] = useState<VendingMachine[]>([]);
 
-  const [transactions, setTransactions] = useState<Transaction[]>([
-    {
-      txId: "cvat650030c44100840225a87084b8b5",
-      machineId: "dcc47803-86b6-44a2-a767-7e2c366ccf87",
-      failureReason: "N/A",
-      reference: "123522632123",
-      amountPaid: 1.0,
-      paymentMode: "UPI",
-      status: "Success",
-      remitterName: "MISHRA SIDDHARTH SATISH",
-      remitterPhone: "",
-      remitterAccount: "XXXXXX3292",
-      createdDate: "22 May 2026, 02:06:31 pm",
-    },
-    {
-      txId: "cvat5f624fe5479cde3e5051f24c2dc",
-      machineId: "dcc47803-86b6-44a2-a767-7e2c366ccf87",
-      failureReason: "N/A",
-      reference: "123522521635",
-      amountPaid: 1.0,
-      paymentMode: "UPI",
-      status: "Refunded",
-      remitterName: "MISHRA SIDDHARTH SATISH",
-      remitterPhone: "",
-      remitterAccount: "XXXXXX3292",
-      createdDate: "22 May 2026, 02:04:19 pm",
-    },
-    {
-      txId: "cvat14948c1647b2b0b7812e54467a18",
-      machineId: "dcc47803-86b6-44a2-a767-7e2c366ccf87",
-      failureReason: "N/A",
-      reference: "123522487019",
-      amountPaid: 1.0,
-      paymentMode: "UPI",
-      status: "Refunded",
-      remitterName: "MISHRA SIDDHARTH SATISH",
-      remitterPhone: "",
-      remitterAccount: "XXXXXX3292",
-      createdDate: "22 May 2026, 02:03:36 pm",
-    },
-    {
-      txId: "cvat0a58ca714e6aa6fe4831a50ea662",
-      machineId: "cbb72a94-2cbd-456a-9f05-45ca988a09c5",
-      failureReason: "N/A",
-      reference: "123522396032",
-      amountPaid: 1.0,
-      paymentMode: "UPI",
-      status: "Success",
-      remitterName: "MISHRA SIDDHARTH SATISH",
-      remitterPhone: "",
-      remitterAccount: "XXXXXX3292",
-      createdDate: "22 May 2026, 02:01:46 pm",
-    },
-  ]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
 
   /* ─── Toast Notifications ─── */
   const [toasts, setToasts] = useState<{ id: string; message: string }[]>([]);
@@ -299,6 +126,33 @@ export default function ClientDashboard() {
     }
   };
 
+  // Generate QR codes for all machines that lack a QR code
+  const generateQRForMachinesWithoutQR = async () => {
+    try {
+      const machineResp = await api.dashboard.machines({ page: 0, size: 1000 });
+      const allMachines: VendingMachine[] = getItems(machineResp);
+      const machinesWithoutQR = allMachines.filter((m) => !m.qrCodeUrl);
+      console.log('Machines without QR:', machinesWithoutQR);
+      if (machinesWithoutQR.length === 0) {
+        console.log('All machines already have QR codes');
+        return;
+      }
+      console.log(`Generating QR codes for ${machinesWithoutQR.length} machines...`);
+      for (const machine of machinesWithoutQR) {
+        try {
+          await api.machine.generateQr(machine.id ?? machine.nameId);
+          console.log(`QR code generated for machine: ${machine.id ?? machine.nameId}`);
+        } catch (err) {
+          console.error(`Failed to generate QR for machine ${machine.id ?? machine.nameId}:`, err);
+        }
+      }
+      alert(`QR codes generated for ${machinesWithoutQR.length} machines`);
+    } catch (err) {
+      console.error('Error generating QR codes:', err);
+      alert('Failed to generate QR codes for some machines');
+    }
+  };
+
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSavingProfile(true);
@@ -313,6 +167,8 @@ export default function ClientDashboard() {
       });
       addToast("Profile successfully updated!");
       await fetchProfile();
+      // After profile update, ensure all client machines have QR codes
+      await generateQRForMachinesWithoutQR();
     } catch (err: any) {
       addToast(err?.message || "Failed to update profile.");
     } finally {
@@ -322,34 +178,32 @@ export default function ClientDashboard() {
 
   const handleDownloadQr = async (machineId: string, price: number) => {
     const machine = machines.find((m) => (m.id ?? m.nameId) === machineId);
+
+    // If QR URL already cached on machine, download directly
     if (machine && machine.qrCodeUrl) {
-      setQrCodeUrl(machine.qrCodeUrl);
-      setQrMachineId(machineId);
-      setQrPrice(price);
-      setQrModalOpen(true);
+      addToast('Preparing QR download...');
+      await saveQrImage(machine.qrCodeUrl, machine.nameId ?? machine.id, price);
+      addToast('QR code downloaded');
       return;
     }
 
+    // Otherwise fetch machine details from backend to get stored qrCodeUrl
     setQrLoadingId(machineId);
     try {
-      const data = await api.machine.generateQr(machineId);
-      const url = data?.qrCodeUrl ?? data?.result?.qrCodeUrl ?? data;
+      const data = await api.machine.get(machineId);
+      const url = data?.qrCodeUrl ?? data?.result?.qrCodeUrl;
+      const name = data?.nameId ?? data?.result?.nameId ?? machineId;
       if (url) {
-        setQrCodeUrl(url);
-        setQrMachineId(machineId);
-        setQrPrice(price);
-        setQrModalOpen(true);
-        if (machine) {
-          machine.qrCodeUrl = url;
-        }
+        addToast('Preparing QR download...');
+        await saveQrImage(url, name, price);
+        addToast('QR code downloaded');
+        // Cache on the local machine object so next click is instant
+        if (machine) machine.qrCodeUrl = url;
       } else {
-        addToast("Failed to retrieve QR code URL.");
+        addToast('No QR code found for this machine.');
       }
     } catch (err: any) {
-      addToast(
-        err?.message ||
-          "Failed to generate QR code. Make sure profile Phone, Key and Salt are updated."
-      );
+      addToast(err?.message || 'Failed to download QR code.');
     } finally {
       setQrLoadingId(null);
     }
@@ -637,8 +491,6 @@ export default function ClientDashboard() {
             resellerFilter={resellerFilter}
             setResellerFilter={setResellerFilter}
             filteredMachines={filteredMachines}
-            profileKey={profileKey}
-            profileSalt={profileSalt}
             handleDownloadQr={handleDownloadQr}
             qrLoadingId={qrLoadingId}
           />

@@ -142,6 +142,21 @@ export function getStoredSession() {
   };
 }
 
+/**
+ * Check if the stored token is still valid based on its expiration timestamp.
+ * Returns true if token exists and expiresAt is in the future.
+ */
+export function isTokenValid(): boolean {
+  if (typeof window === "undefined") return false;
+  const token = localStorage.getItem(storageKeys.token);
+  if (!token) return false;
+  const expiresAt = localStorage.getItem(storageKeys.expiresAt);
+  if (!expiresAt) return true; // No expiry info, assume valid
+  const now = new Date().getTime();
+  const expiry = new Date(expiresAt).getTime();
+  return now < expiry;
+}
+
 export const api = {
   account: {
     me: () => request<any>("/Account/me/profile"),
@@ -167,7 +182,9 @@ export const api = {
     remove: (id: string) => request<any>(`/Machine/${encodeURIComponent(id)}`, { method: "DELETE" }),
     updateResellerDetails: (id: string, body: any) => request<any>(`/Machine/${encodeURIComponent(id)}/resellerDetails`, { method: "PUT", body: JSON.stringify(body) }),
     updateClientDetails: (id: string, body: any) => request<any>(`/Machine/${encodeURIComponent(id)}/clientDetails`, { method: "PUT", body: JSON.stringify(body) }),
+    get: (id: string) => request<any>(`/Machine/${encodeURIComponent(id)}`),
     generateQr: (machineId: string) => request<any>(`/Machine/${encodeURIComponent(machineId)}/qr-code`, { method: "POST" }),
+    generateQrByMachineId: (machineId: string) => request<any>(`/Machine/${encodeURIComponent(machineId)}/qr-code/by-machine`, { method: "POST" }),
     updateStatus: (body: any) => request<any>("/Machine/status", { method: "POST", body: JSON.stringify(body) }),
     upload: (file: File) => {
       const form = new FormData();

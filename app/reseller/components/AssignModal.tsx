@@ -1,3 +1,4 @@
+"use client";
 import React, { useEffect, useState } from "react";
 import { api, getItems } from "../../lib/api";
 import { Client } from "../page";

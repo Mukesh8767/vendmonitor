@@ -11,8 +11,6 @@ interface ReportTabProps {
   resellerFilter: string;
   setResellerFilter: (val: string) => void;
   filteredMachines: VendingMachine[];
-  profileKey: string;
-  profileSalt: string;
   handleDownloadQr: (machineId: string, price: number) => Promise<void>;
   qrLoadingId: string | null;
 }
@@ -25,12 +23,15 @@ export default function ReportTab({
   resellerFilter,
   setResellerFilter,
   filteredMachines,
-  profileKey,
-  profileSalt,
   handleDownloadQr,
   qrLoadingId,
 }: ReportTabProps) {
   const [searchTerm, setSearchTerm] = useState("");
+
+  // Build unique reseller list dynamically from machines
+  const uniqueResellers = Array.from(
+    new Set(machines.map((m) => m.resellerName).filter(Boolean))
+  );
 
   const searchedMachines = filteredMachines.filter((m) => {
     const term = searchTerm.trim().toLowerCase();
@@ -115,8 +116,9 @@ export default function ReportTab({
                 className={selectStyles + " max-w-xs"}
               >
                 <option>All Resellers</option>
-                <option>Siddharth Mishra</option>
-                <option>Comfyclear Rahul</option>
+                {uniqueResellers.map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
               </select>
             </div>
           </div>
@@ -169,24 +171,20 @@ export default function ReportTab({
                       {m.clientName}
                     </td>
                     <td className="px-4 py-2.5 text-center whitespace-nowrap">
-                      {profileKey && profileSalt ? (
-                        <button
-                          onClick={() => handleDownloadQr(m.id, m.price)}
-                          disabled={qrLoadingId === m.id}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-[11px] font-semibold shadow active:scale-95 transition disabled:opacity-50 cursor-pointer"
-                        >
-                          {qrLoadingId === m.id ? (
-                            <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <>
-                              <Download className="w-3 h-3" />
-                              <span>QR</span>
-                            </>
-                          )}
-                        </button>
-                      ) : (
-                        <span className="text-gray-400 text-xs">—</span>
-                      )}
+                      <button
+                        onClick={() => handleDownloadQr(m.id ?? m.nameId, m.price)}
+                        disabled={qrLoadingId === (m.id ?? m.nameId)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-[11px] font-semibold shadow active:scale-95 transition disabled:opacity-50 cursor-pointer"
+                      >
+                        {qrLoadingId === (m.id ?? m.nameId) ? (
+                          <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <>
+                            <Download className="w-3 h-3" />
+                            <span>QR</span>
+                          </>
+                        )}
+                      </button>
                     </td>
                   </tr>
                 ))

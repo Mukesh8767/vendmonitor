@@ -119,22 +119,20 @@ export default function MachinesTab({
                       >
                         Unassign
                       </button>
-                      {profileKey && profileSalt && (
-                        <button
-                          onClick={() => handleDownloadQr(m.id ?? m.nameId, m.price)}
-                          disabled={qrLoadingId === (m.id ?? m.nameId)}
-                          className="px-2 py-1 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded text-xs transition cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50"
-                        >
-                          {qrLoadingId === (m.id ?? m.nameId) ? (
-                            <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <>
-                              <Download className="w-3.5 h-3.5" />
-                              <span>QR</span>
-                            </>
-                          )}
-                        </button>
-                      )}
+                      <button
+                        onClick={() => handleDownloadQr(m.id ?? m.nameId, m.price)}
+                        disabled={qrLoadingId === (m.id ?? m.nameId)}
+                        className="px-2 py-1 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded text-xs transition cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50"
+                      >
+                        {qrLoadingId === (m.id ?? m.nameId) ? (
+                          <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <>
+                            <Download className="w-3.5 h-3.5" />
+                            <span>QR</span>
+                          </>
+                        )}
+                      </button>
                     </td>
                   </tr>
                 ))}

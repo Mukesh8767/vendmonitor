@@ -201,24 +201,22 @@ export default function MachinesTab({
                             <Trash2 className="w-3.5 h-3.5 inline mr-1" />
                             Delete
                           </button>
-                          {profileKey && profileSalt && (
-                            <button
-                              onClick={() =>
-                                handleDownloadQr(m.id ?? m.nameId, m.price)
-                              }
-                              disabled={qrLoadingId === (m.id ?? m.nameId)}
-                              className="text-amber-600 hover:text-amber-800 text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition"
-                            >
-                              {qrLoadingId === (m.id ?? m.nameId) ? (
-                                <div className="w-3 h-3 border-2 border-amber-600 border-t-transparent rounded-full animate-spin" />
-                              ) : (
-                                <>
-                                  <Download className="w-3.5 h-3.5" />
-                                  <span>QR</span>
-                                </>
-                              )}
-                            </button>
-                          )}
+                           <button
+                             onClick={() =>
+                               handleDownloadQr(m.id ?? m.nameId, m.price)
+                             }
+                             disabled={qrLoadingId === (m.id ?? m.nameId)}
+                             className="text-amber-600 hover:text-amber-800 text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition"
+                           >
+                             {qrLoadingId === (m.id ?? m.nameId) ? (
+                               <div className="w-3 h-3 border-2 border-amber-600 border-t-transparent rounded-full animate-spin" />
+                             ) : (
+                               <>
+                                 <Download className="w-3.5 h-3.5" />
+                                 <span>QR</span>
+                               </>
+                             )}
+                           </button>
                         </div>
                       </td>
                     </tr>

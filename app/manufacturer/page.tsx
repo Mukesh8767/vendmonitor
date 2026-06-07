@@ -29,6 +29,7 @@ export interface Machine {
   id?: string;
   statusDateTime: string;
   nameId: string;
+  machineName?: string;
   price: number;
   totalCapacity: number;
   availableStock: number;
@@ -192,11 +193,11 @@ export default function ManufacturerConsole() {
 
     setQrLoadingId(machineId);
     try {
-      const data = await api.machine.generateQr(machineId);
+      const data = await api.machine.generateQrByMachineId(machineId);
       const url = data?.qrCodeUrl ?? data?.result?.qrCodeUrl ?? data;
       if (url) {
         setQrCodeUrl(url);
-        setQrMachineId(machineId);
+        setQrMachineId(machine?.machineName ?? machine?.nameId ?? machineId);
         setQrPrice(price);
         setQrModalOpen(true);
         if (machine) {
@@ -208,7 +209,7 @@ export default function ManufacturerConsole() {
     } catch (err: any) {
       addToast(
         err?.message ||
-          "Failed to generate QR code. Make sure profile Phone, Key and Salt are updated."
+          "Failed to generate QR code. Make sure the machine is assigned to a client."
       );
     } finally {
       setQrLoadingId(null);
@@ -224,7 +225,7 @@ export default function ManufacturerConsole() {
       return;
     }
     setQrCodeUrl(url);
-    setQrMachineId(machineId);
+    setQrMachineId(machine?.machineName ?? machine?.nameId ?? machineId);
     setQrPrice(price);
     setQrModalOpen(true);
   };
@@ -326,12 +327,12 @@ export default function ManufacturerConsole() {
           api.machine.notificationAlerts().catch(() => null),
         ]);
 
-      /* Machines */
       setMachines(
         getItems<any>(machinePayload).map((item) => ({
           id: item.id,
           statusDateTime: formatDateTime(item.lastHeartBeatTime),
           nameId: item.name ?? item.machineId ?? item.id ?? "—",
+          machineName: item.name ?? item.machineId ?? item.id ?? "—",
           price: Number(item.price ?? 0),
           totalCapacity: Number(item.totalStockCapacity ?? 0),
           availableStock: Number(item.availableStock ?? 0),

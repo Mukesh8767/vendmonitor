@@ -27,6 +27,7 @@ import AssignModal from "./components/AssignModal";
 export interface Machine {
   id?: string;
   nameId: string;
+  machineName?: string;
   price: number;
   stockCapacity: number;
   availableStock: number;
@@ -164,11 +165,12 @@ export default function ResellerDashboard() {
     }
   };
 
+  // ReportTab: use cached QR if it already exists, otherwise generate
   const handleDownloadQr = async (machineId: string, price: number) => {
     const machine = machines.find((m) => (m.id ?? m.nameId) === machineId);
     if (machine && machine.qrCodeUrl) {
       setQrCodeUrl(machine.qrCodeUrl);
-      setQrMachineId(machineId);
+      setQrMachineId(machine.machineName ?? machine.nameId ?? machineId);
       setQrPrice(price);
       setQrModalOpen(true);
       return;
@@ -176,24 +178,42 @@ export default function ResellerDashboard() {
 
     setQrLoadingId(machineId);
     try {
-      const data = await api.machine.generateQr(machineId);
+      const data = await api.machine.generateQrByMachineId(machineId);
       const url = data?.qrCodeUrl ?? data?.result?.qrCodeUrl ?? data;
       if (url) {
         setQrCodeUrl(url);
-        setQrMachineId(machineId);
+        setQrMachineId(machine?.machineName ?? machine?.nameId ?? machineId);
         setQrPrice(price);
         setQrModalOpen(true);
-        if (machine) {
-          machine.qrCodeUrl = url;
-        }
+        if (machine) machine.qrCodeUrl = url;
       } else {
         addToast("Failed to retrieve QR code URL.");
       }
     } catch (err: any) {
-      addToast(
-        err?.message ||
-          "Failed to generate QR code. Make sure profile Phone, Key and Salt are updated."
-      );
+      addToast(err?.message || "Failed to generate QR code. Make sure profile Phone, Key and Salt are updated.");
+    } finally {
+      setQrLoadingId(null);
+    }
+  };
+
+  // MachinesTab: always regenerate QR even if one already exists
+  const handleGenerateQr = async (machineId: string, price: number) => {
+    const machine = machines.find((m) => (m.id ?? m.nameId) === machineId);
+    setQrLoadingId(machineId);
+    try {
+      const data = await api.machine.generateQrByMachineId(machineId);
+      const url = data?.qrCodeUrl ?? data?.result?.qrCodeUrl ?? data;
+      if (url) {
+        setQrCodeUrl(url);
+        setQrMachineId(machine?.machineName ?? machine?.nameId ?? machineId);
+        setQrPrice(price);
+        setQrModalOpen(true);
+        if (machine) machine.qrCodeUrl = url;
+      } else {
+        addToast("Failed to generate QR code.");
+      }
+    } catch (err: any) {
+      addToast(err?.message || "Failed to generate QR code. Make sure the machine is assigned to a client.");
     } finally {
       setQrLoadingId(null);
     }
@@ -211,6 +231,7 @@ export default function ResellerDashboard() {
       const mappedMachines = getItems<any>(machinePayload).map((item) => ({
         id: item.id,
         nameId: item.name ?? item.machineId ?? item.id,
+        machineName: item.name ?? item.machineId ?? item.id,
         price: Number(item.price ?? 0),
         stockCapacity: Number(item.totalStockCapacity ?? 0),
         availableStock: Number(item.availableStock ?? 0),
@@ -222,8 +243,8 @@ export default function ResellerDashboard() {
         statusDateTime: formatDateTime(item.lastHeartBeatTime),
         assigned: Boolean(
           item.clientName &&
-            item.clientName !== "—" &&
-            item.clientName !== "N/A"
+          item.clientName !== "—" &&
+          item.clientName !== "N/A"
         ),
         machinePhoneNumber: item.machinePhoneNumber ?? "",
         qrCodeUrl: item.qrCodeUrl ?? "",
@@ -242,8 +263,8 @@ export default function ResellerDashboard() {
             item.status === "Refunded"
               ? "Refunded"
               : item.status === "RefundFailed" || item.status === "Failed"
-              ? "Failed"
-              : "Success",
+                ? "Failed"
+                : "Success",
           remitterName: item.remitterName ?? "",
           remitterPhone: item.remitterPhoneNumber ?? "",
           remitterAccount: item.remitterAccountNumber ?? "",
@@ -598,11 +619,10 @@ export default function ResellerDashboard() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-3 py-2 rounded text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? "bg-orange-50 text-orange-700 border border-orange-200 font-semibold"
-                      : "text-gray-600 hover:text-gray-900"
-                  }`}
+                  className={`px-3 py-2 rounded text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${isActive
+                    ? "bg-orange-50 text-orange-700 border border-orange-200 font-semibold"
+                    : "text-gray-600 hover:text-gray-900"
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -653,11 +673,10 @@ export default function ResellerDashboard() {
                     setActiveTab(item.id);
                     setShowMobileNav(false);
                   }}
-                  className={`w-full text-left rounded-2xl px-4 py-3 text-sm font-medium transition cursor-pointer ${
-                    activeTab === item.id
-                      ? "bg-blue-600 text-white"
-                      : "text-gray-700 bg-gray-50 hover:bg-gray-100"
-                  }`}
+                  className={`w-full text-left rounded-2xl px-4 py-3 text-sm font-medium transition cursor-pointer ${activeTab === item.id
+                    ? "bg-blue-600 text-white"
+                    : "text-gray-700 bg-gray-50 hover:bg-gray-100"
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -751,7 +770,7 @@ export default function ResellerDashboard() {
             handleUnassignMachine={handleUnassignMachine}
             profileKey={profileKey}
             profileSalt={profileSalt}
-            handleDownloadQr={handleDownloadQr}
+            handleDownloadQr={handleGenerateQr}
             qrLoadingId={qrLoadingId}
             setShowAssignModal={setShowAssignModal}
           />
