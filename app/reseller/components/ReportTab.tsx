@@ -11,8 +11,6 @@ interface ReportTabProps {
   resellerFilter: string;
   setResellerFilter: (val: string) => void;
   filteredMachines: Machine[];
-  profileKey: string;
-  profileSalt: string;
   handleDownloadQr: (machineId: string, price: number) => Promise<void>;
   qrLoadingId: string | null;
 }
@@ -25,8 +23,6 @@ export default function ReportTab({
   resellerFilter,
   setResellerFilter,
   filteredMachines,
-  profileKey,
-  profileSalt,
   handleDownloadQr,
   qrLoadingId,
 }: ReportTabProps) {

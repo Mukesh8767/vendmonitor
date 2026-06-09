@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Cpu, LogOut } from "lucide-react";
+import { Cpu, LogOut, User } from "lucide-react";
 import {
   api,
   clearSession,
@@ -45,6 +45,7 @@ export interface VendingMachine {
 export interface Transaction {
   txId: string;
   machineId: string;
+  machineName: string;
   failureReason: string;
   reference: string;
   amountPaid: number;
@@ -56,16 +57,14 @@ export interface Transaction {
   createdDate: string;
 }
 
-type TabType = "report" | "transactions" | "revenue" | "inventory" | "profile" | "stockAlerts" | "quotaAlerts";
+type TabType = "report" | "transactions" | "revenue" | "inventory" | "profile" | "alerts";
 
 const NAV_ITEMS: { id: TabType; label: string }[] = [
   { id: "report", label: "Machine Report" },
   { id: "transactions", label: "Transactions" },
   { id: "revenue", label: "Revenue" },
   { id: "inventory", label: "Inventory" },
-  { id: "profile", label: "Profile" },
-  { id: "stockAlerts", label: "Stock Alerts" },
-  { id: "quotaAlerts", label: "Quota Alerts" },
+  { id: "alerts", label: "Alerts" },
 ];
 
 export default function ClientDashboard() {
@@ -73,6 +72,7 @@ export default function ClientDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userEmail, setUserEmail] = useState("");
   const [activeTab, setActiveTab] = useState<TabType>("report");
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [notificationAlerts, setNotificationAlerts] = useState<NotificationLimitAlert[]>([]);
 
   /* ─── Profile Tab States ─── */
@@ -84,6 +84,7 @@ export default function ClientDashboard() {
   const [profileKey, setProfileKey] = useState("");
   const [profileSalt, setProfileSalt] = useState("");
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [resellerLogo, setResellerLogo] = useState("");
 
   /* ─── QR Code Preview States ─── */
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -123,6 +124,18 @@ export default function ClientDashboard() {
       }
     } catch (err: any) {
       addToast(err?.message || "Failed to load profile data.");
+    }
+  };
+
+  const fetchResellerLogo = async () => {
+    try {
+      const data = await api.account.logo("Client");
+      const logoUrl = data?.logo ?? data;
+      if (logoUrl) {
+        setResellerLogo(logoUrl);
+      }
+    } catch (err) {
+      console.error("Failed to load reseller logo:", err);
     }
   };
 
@@ -220,6 +233,7 @@ export default function ClientDashboard() {
       const mappedTransactions = getItems<any>(txPayload).map((item) => ({
         txId: item.easebuzzTransactionId ?? item.id ?? "",
         machineId: item.name ?? item.machineId ?? "",
+        machineName: item.machineName ?? item.machineId ?? "",
         failureReason: item.failureReason ?? "N/A",
         reference: item.reference ?? "",
         amountPaid: Number(item.amountPaid ?? 0),
@@ -227,8 +241,8 @@ export default function ClientDashboard() {
         status: (item.status === "Refunded"
           ? "Refunded"
           : item.status === "RefundFailed" || item.status === "Failed"
-          ? "Failed"
-          : "Success") as "Success" | "Refunded" | "Failed",
+            ? "Failed"
+            : "Success") as "Success" | "Refunded" | "Failed",
         remitterName: item.remitterName ?? "",
         remitterPhone: item.remitterPhoneNumber ?? "",
         remitterAccount: item.remitterAccountNumber ?? "",
@@ -326,6 +340,7 @@ export default function ClientDashboard() {
     if (isAuthenticated) {
       refreshData();
       fetchProfile();
+      fetchResellerLogo();
     }
   }, [isAuthenticated]);
 
@@ -349,16 +364,31 @@ export default function ClientDashboard() {
     "Daily"
   );
 
+  const assignedMachines = machines.filter(
+    (m) => m.clientName && m.clientName !== "—" && m.clientName !== "N/A" && m.clientName.trim() !== ""
+  );
+
   const onlineMachinesCount = machines.filter(
     (m) => m.status === "ONLINE"
   ).length;
   const offlineMachinesCount = machines.filter(
     (m) => m.status === "OFFLINE"
   ).length;
+
+  const onlineAssignedMachinesCount = assignedMachines.filter(
+    (m) => m.status === "ONLINE"
+  ).length;
+  const offlineAssignedMachinesCount = assignedMachines.filter(
+    (m) => m.status === "OFFLINE"
+  ).length;
   const totalVolume = transactions.reduce((sum, t) => sum + t.amountPaid, 0);
   const totalTodayRevenue = machines.reduce((sum, m) => sum + m.todaySales, 0);
 
   const filteredMachines = machines.filter(
+    (m) =>
+      resellerFilter === "All Resellers" || m.resellerName === resellerFilter
+  );
+  const filteredReportMachines = assignedMachines.filter(
     (m) =>
       resellerFilter === "All Resellers" || m.resellerName === resellerFilter
   );
@@ -404,10 +434,64 @@ export default function ClientDashboard() {
       {/* ─── STICKY HEADER ─── */}
       <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm shrink-0 select-none">
         <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <div className="w-7 h-7 rounded flex items-center justify-center bg-blue-600 text-white">
-              <Cpu className="w-4 h-4" />
+          <div className="flex items-center gap-3 flex-shrink-0">
+            {/* Profile Dropdown (Leftmost) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition cursor-pointer focus:outline-none"
+                title="Account"
+              >
+                <User className="w-4 h-4" />
+              </button>
+              {showProfileDropdown && (
+                <>
+                  <div
+                    className="fixed inset-0 z-55"
+                    onClick={() => setShowProfileDropdown(false)}
+                  />
+                  <div className="absolute left-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-[60] animate-fade-in">
+                    <div className="px-4 py-2 border-b border-gray-100">
+                      <p className="text-xs font-semibold text-gray-900 truncate">Account Settings</p>
+                      <p className="text-[10px] text-gray-500 truncate">{userEmail}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("profile");
+                        setShowProfileDropdown(false);
+                      }}
+                      className="w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer font-medium"
+                    >
+                      <User className="w-3.5 h-3.5 text-gray-500" />
+                      Profile settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleLogout();
+                        setShowProfileDropdown(false);
+                      }}
+                      className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer font-semibold border-t border-gray-100"
+                    >
+                      <LogOut className="w-3.5 h-3.5 text-red-500" />
+                      Logout
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
+
+            {resellerLogo ? (
+              <div className="w-8 h-8 rounded-lg border border-gray-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
+                <img src={resellerLogo} alt="Reseller Logo" className="w-full h-full object-contain p-0.5" />
+              </div>
+            ) : (
+              <div className="w-7 h-7 rounded flex items-center justify-center bg-blue-600 text-white">
+                <Cpu className="w-4 h-4" />
+              </div>
+            )}
             <div className="leading-tight">
               <p className="text-sm font-bold text-gray-900">VENDMONITOR</p>
               <p className="text-[10px] text-gray-500">Client</p>
@@ -421,11 +505,10 @@ export default function ClientDashboard() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-3 py-2 rounded text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? "bg-orange-50 text-orange-700 border border-orange-200 font-semibold"
-                      : "text-gray-600 hover:text-gray-900"
-                  }`}
+                  className={`px-3 py-2 rounded text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${isActive
+                    ? "bg-orange-50 text-orange-700 border border-orange-200 font-semibold"
+                    : "text-gray-600 hover:text-gray-900"
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -434,16 +517,12 @@ export default function ClientDashboard() {
           </nav>
 
           <div className="flex items-center gap-4 flex-shrink-0">
-            <p className="hidden sm:block text-xs font-medium text-gray-600 truncate">
-              {userEmail}
-            </p>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-red-50 text-red-600 text-xs font-medium border border-red-200 hover:bg-red-100 transition-all cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Logout
-            </button>
+            <div className="hidden sm:block text-right">
+              <p className="text-xs font-semibold text-gray-700">Welcome</p>
+              <p className="text-[10px] text-gray-500 truncate">
+                {userEmail}
+              </p>
+            </div>
           </div>
         </div>
       </header>
@@ -462,35 +541,34 @@ export default function ClientDashboard() {
 
       {/* ─── MAIN CONTENT BODY ─── */}
       <main className="max-w-7xl mx-auto px-6 py-6 space-y-4 flex-1">
-        {activeTab === "stockAlerts" && (
-          <StockAlertsTab
-            machines={machines.map((machine) => ({
-              id: machine.id,
-              nameId: machine.nameId ?? machine.id,
-              location: machine.location,
-              availableStock: machine.availableStock,
-              totalCapacity: machine.totalCapacity,
-              maintainerEmail: machine.maintainerEmail,
-              maintainerPhone: machine.maintainerPhone,
-            }))}
-          />
-        )}
-
-        {activeTab === "quotaAlerts" && (
-          <QuotaAlertsTab
-            quotaAlerts={notificationAlerts}
-          />
+        {activeTab === "alerts" && (
+          <div className="space-y-6">
+            <StockAlertsTab
+              machines={machines.map((machine) => ({
+                id: machine.id,
+                nameId: machine.nameId ?? machine.id,
+                location: machine.location,
+                availableStock: machine.availableStock,
+                totalCapacity: machine.totalCapacity,
+                maintainerEmail: machine.maintainerEmail,
+                maintainerPhone: machine.maintainerPhone,
+              }))}
+            />
+            <QuotaAlertsTab
+              quotaAlerts={notificationAlerts}
+            />
+          </div>
         )}
 
         {activeTab === "report" && (
           <ReportTab
-            machines={machines}
-            onlineMachinesCount={onlineMachinesCount}
-            offlineMachinesCount={offlineMachinesCount}
+            machines={assignedMachines}
+            onlineMachinesCount={onlineAssignedMachinesCount}
+            offlineMachinesCount={offlineAssignedMachinesCount}
             totalVolume={totalVolume}
             resellerFilter={resellerFilter}
             setResellerFilter={setResellerFilter}
-            filteredMachines={filteredMachines}
+            filteredMachines={filteredReportMachines}
             handleDownloadQr={handleDownloadQr}
             qrLoadingId={qrLoadingId}
           />

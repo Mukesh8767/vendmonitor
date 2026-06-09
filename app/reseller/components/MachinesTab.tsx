@@ -13,8 +13,6 @@ interface MachinesTabProps {
   unassignedMachines: Machine[];
   openUpdateModal: (m: Machine) => void;
   handleUnassignMachine: (machineId: string) => Promise<void>;
-  profileKey: string;
-  profileSalt: string;
   handleDownloadQr: (machineId: string, price: number) => Promise<void>;
   qrLoadingId: string | null;
   setShowAssignModal: (show: boolean) => void;
@@ -30,8 +28,6 @@ export default function MachinesTab({
   unassignedMachines,
   openUpdateModal,
   handleUnassignMachine,
-  profileKey,
-  profileSalt,
   handleDownloadQr,
   qrLoadingId,
   setShowAssignModal,
@@ -53,12 +49,22 @@ export default function MachinesTab({
           <p className="text-2xl font-bold text-emerald-600 mt-2">{assignedCount}</p>
           <p className="text-xs text-gray-600 mt-1">To clients</p>
         </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-          <p className="text-xs font-semibold text-gray-500 uppercase">Available</p>
-          <p className="text-2xl font-bold text-orange-600 mt-2">
-            {availableCount}
-          </p>
-          <p className="text-xs text-gray-600 mt-1">To assign</p>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <p className="text-xs font-semibold text-gray-500 uppercase">Available</p>
+            <p className="text-2xl font-bold text-orange-600 mt-2">
+              {availableCount}
+            </p>
+            <p className="text-xs text-gray-600 mt-1">To assign</p>
+          </div>
+          {availableCount > 0 && (
+            <button
+              onClick={() => setShowAssignModal(true)}
+              className="mt-3 w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[11px] font-bold transition cursor-pointer text-center"
+            >
+              Assign Machines
+            </button>
+          )}
         </div>
         <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
           <p className="text-xs font-semibold text-gray-500 uppercase">Online</p>
@@ -142,24 +148,7 @@ export default function MachinesTab({
         </div>
       )}
 
-      {availableCount > 0 && (
-        <div className="mb-4 rounded-lg border border-gray-200 bg-white p-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-500">
-              Available machines
-            </p>
-            <p className="text-sm font-bold text-gray-900">
-              {availableCount} ready to assign
-            </p>
-          </div>
-          <button
-            onClick={() => setShowAssignModal(true)}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold transition cursor-pointer"
-          >
-            Assign Machines
-          </button>
-        </div>
-      )}
+
 
       {availableCount === 0 && assignedCount === 0 && (
         <div className="bg-gray-50 rounded-lg border border-dashed border-gray-300 p-8 text-center">

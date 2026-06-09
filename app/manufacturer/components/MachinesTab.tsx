@@ -50,6 +50,16 @@ export default function MachinesTab({
   saveMachineEdits,
   addToast,
 }: MachinesTabProps) {
+  const assignedToResellerCount = machines.filter(
+    (m) => m.resellerName && m.resellerName !== "—" && m.resellerName !== "N/A" && m.resellerName.trim() !== ""
+  ).length;
+
+  const assignedToClientMachines = machines.filter(
+    (m) => m.clientName && m.clientName !== "—" && m.clientName !== "N/A" && m.clientName.trim() !== ""
+  );
+
+  const onlineMachinesCount = machines.filter((m) => m.status === "ONLINE").length;
+
   const [showMachineModal, setShowMachineModal] = useState(false);
   const [machineModalTab, setMachineModalTab] = useState<"manual" | "csv">(
     "manual"
@@ -124,9 +134,49 @@ export default function MachinesTab({
 
   return (
     <>
+      {/* Metrics Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+          <p className="text-xs font-semibold text-gray-500 uppercase">
+            Total Machines
+          </p>
+          <p className="text-2xl font-bold text-gray-900 mt-1">
+            {machines.length}
+          </p>
+          <p className="text-xs text-gray-600 mt-1">{onlineMachinesCount} online</p>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+          <p className="text-xs font-semibold text-gray-500 uppercase">
+            Assigned to Resellers
+          </p>
+          <p className="text-2xl font-bold text-blue-600 mt-1">
+            {assignedToResellerCount}
+          </p>
+          <p className="text-xs text-gray-600 mt-1">In reseller stock</p>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+          <p className="text-xs font-semibold text-gray-500 uppercase">
+            Assigned to Clients
+          </p>
+          <p className="text-2xl font-bold text-emerald-600 mt-1">
+            {assignedToClientMachines.length}
+          </p>
+          <p className="text-xs text-gray-600 mt-1">Dispensing in client sites</p>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+          <p className="text-xs font-semibold text-gray-500 uppercase">
+            Online Status
+          </p>
+          <p className="text-2xl font-bold text-indigo-600 mt-1">
+            {onlineMachinesCount}
+          </p>
+          <p className="text-xs text-gray-600 mt-1">Active heartbeats</p>
+        </div>
+      </div>
+
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm text-gray-600 font-medium">
-          Machine inventory ({machines.length} units)
+          Machine inventory ({assignedToClientMachines.length} units)
         </p>
         <button
           onClick={() => {
@@ -158,8 +208,8 @@ export default function MachinesTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {machines.length > 0 ? (
-                  machines.map((m) => (
+                {assignedToClientMachines.length > 0 ? (
+                  assignedToClientMachines.map((m) => (
                     <tr key={m.id ?? m.nameId} className="hover:bg-gray-50">
                       <td className="px-4 py-3 font-semibold text-blue-600">
                         {m.nameId}
@@ -209,7 +259,7 @@ export default function MachinesTab({
                              className="text-amber-600 hover:text-amber-800 text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition"
                            >
                              {qrLoadingId === (m.id ?? m.nameId) ? (
-                               <div className="w-3 h-3 border-2 border-amber-600 border-t-transparent rounded-full animate-spin" />
+                               <div className="w-3.5 h-3.5 border-2 border-amber-600 border-t-transparent rounded-full animate-spin" />
                              ) : (
                                <>
                                  <Download className="w-3.5 h-3.5" />
@@ -227,7 +277,7 @@ export default function MachinesTab({
                       colSpan={8}
                       className="px-4 py-10 text-center text-gray-400"
                     >
-                      No machines registered
+                      No assigned machines found
                     </td>
                   </tr>
                 )}

@@ -165,6 +165,8 @@ export const api = {
     logo: (role?: string) => request<any>("/Account/logo", {}, { role }),
     changePassword: (username: string, body: any) => request<any>(`/Account/${encodeURIComponent(username)}/password`, { method: "PUT", body: JSON.stringify(body) }),
     deleteAccount: (username: string) => request<any>(`/Account/${encodeURIComponent(username)}/password`, { method: "DELETE" }),
+    initiatePasswordReset: (username: string) => request<any>(`/Account/${encodeURIComponent(username)}/password`, { method: "DELETE" }),
+    resetPasswordWithOtp: (username: string, body: { proofType: number; proof: string; newPassword: string }) => request<any>(`/Account/${encodeURIComponent(username)}/password`, { method: "PUT", body: JSON.stringify(body) }),
     createSubMerchant: (body: any) => request<any>("/Account/me/sub-merchant", { method: "POST", body: JSON.stringify(body) }),
   },
   dashboard: {
@@ -204,8 +206,10 @@ export const api = {
     create: (body: any) => request<any>("/User", { method: "POST", body: JSON.stringify(body) }),
     idNames: (query?: Query) => request<any>("/User/idnames", {}, query),
     remove: (userId: string) => request<any>(`/User/${encodeURIComponent(userId)}`, { method: "DELETE" }),
+    update: (userId: string, body: any) => request<any>(`/User/${encodeURIComponent(userId)}`, { method: "PUT", body: JSON.stringify(body) }),
     kycStatus: () => request<any>("/User/kyc-status"),
     inviteClient: (body: any) => request<any>("/User/invite-client", { method: "POST", body: JSON.stringify(body) }),
+    clients: () => request<any>("/User/clients"),
   },
   invitation: {
     list: () => request<any>("/Invitation"),

@@ -130,7 +130,7 @@ export default function TransactionsTab({
                         {t.txId.slice(0, 14)}…
                       </td>
                       <td className="px-4 py-2.5 font-mono text-[10px] text-blue-600">
-                        {t.machineId.slice(0, 14)}
+                        {t.machineName}
                       </td>
                       <td className="px-4 py-2.5 font-semibold text-gray-900">
                         {t.reference}

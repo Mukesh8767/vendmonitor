@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Cpu, LogOut, Menu, X, RefreshCw } from "lucide-react";
+import { Cpu, LogOut, Menu, X, RefreshCw, User } from "lucide-react";
 import {
   api,
   clearSession,
@@ -11,8 +11,6 @@ import {
   getStoredSession,
   NotificationLimitAlert,
 } from "../lib/api";
-import StockAlertsTab from "../components/StockAlertsTab";
-import QuotaAlertsTab from "../components/QuotaAlertsTab";
 
 import ReportTab from "./components/ReportTab";
 import TransactionsTab from "./components/TransactionsTab";
@@ -46,6 +44,7 @@ export interface Machine {
 
 export interface Transaction {
   txId: string;
+  machineName: string;
   machineId: string;
   reference: string;
   amount: number;
@@ -64,6 +63,7 @@ export interface Product {
 }
 
 export interface KYCUser {
+  id: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -95,12 +95,9 @@ const NAV_ITEMS: { id: TabType; label: string }[] = [
   { id: "transactions", label: "Transactions" },
   { id: "revenue", label: "Revenue" },
   { id: "products", label: "Products" },
-  { id: "kyc", label: "KYC Status" },
+  { id: "kyc", label: "Resellers" },
   { id: "machines", label: "Inventory" },
-  { id: "profile", label: "Profile" },
-  { id: "stockAlerts", label: "Stock Alerts" },
-  { id: "quotaAlerts", label: "Quota Alerts" },
-  { id: "inviteClient", label: "Invite Client" },
+  { id: "inviteClient", label: "Clients" },
 ];
 
 export default function ManufacturerConsole() {
@@ -109,6 +106,7 @@ export default function ManufacturerConsole() {
   const [userEmail, setUserEmail] = useState("");
   const [activeTab, setActiveTab] = useState<TabType>("report");
   const [showMobileNav, setShowMobileNav] = useState(false);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [loading, setLoading] = useState(true);
 
   /* ─── Profile Tab States ─── */
@@ -143,11 +141,11 @@ export default function ManufacturerConsole() {
 
   /* Toast */
   const [toasts, setToasts] = useState<{ id: string; message: string }[]>([]);
-  const addToast = (message: string) => {
+  const addToast = useCallback((message: string) => {
     const id = Math.random().toString(36).substring(7);
     setToasts((prev) => [...prev, { id, message }]);
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4000);
-  };
+  }, []);
 
   const fetchProfile = async () => {
     try {
@@ -209,7 +207,7 @@ export default function ManufacturerConsole() {
     } catch (err: any) {
       addToast(
         err?.message ||
-          "Failed to generate QR code. Make sure the machine is assigned to a client."
+        "Failed to generate QR code. Make sure the machine is assigned to a client."
       );
     } finally {
       setQrLoadingId(null);
@@ -333,6 +331,7 @@ export default function ManufacturerConsole() {
           statusDateTime: formatDateTime(item.lastHeartBeatTime),
           nameId: item.name ?? item.machineId ?? item.id ?? "—",
           machineName: item.name ?? item.machineId ?? item.id ?? "—",
+
           price: Number(item.price ?? 0),
           totalCapacity: Number(item.totalStockCapacity ?? 0),
           availableStock: Number(item.availableStock ?? 0),
@@ -353,6 +352,7 @@ export default function ManufacturerConsole() {
         getItems<any>(txPayload).map((item) => ({
           txId: item.easebuzzTransactionId ?? item.id ?? "",
           machineId: item.name ?? item.machineId ?? "",
+          machineName: item.machineName ?? item.machineId ?? item.id ?? "—",
           reference: item.reference ?? "",
           amount: Number(item.amountPaid ?? item.amount ?? 0),
           paymentMode: item.paymentMode ?? "",
@@ -406,6 +406,7 @@ export default function ManufacturerConsole() {
       const items = getItems<any>(payload);
       setKycUsers(
         items.map((item) => ({
+          id: item.id ?? "",
           firstName: item.firstName ?? "",
           lastName: item.lastName ?? "",
           email: item.emailAddress ?? item.email ?? "",
@@ -460,14 +461,24 @@ export default function ManufacturerConsole() {
   const totalRevenue = transactions.reduce((s, t) => s + t.amount, 0);
   const avgRevenue = machines.length > 0 ? totalRevenue / machines.length : 0;
 
+  const reportMachines = machines.filter(
+    (m) => m.clientName && m.clientName !== "—" && m.clientName !== "N/A" && m.clientName.trim() !== ""
+  );
+  const onlineReportMachines = reportMachines.filter((m) => m.status === "ONLINE").length;
+  const offlineReportMachines = reportMachines.filter((m) => m.status === "OFFLINE").length;
+
   const resellerNames = [
     "All Resellers",
     ...Array.from(
-      new Set(machines.map((m) => m.resellerName).filter((r) => r && r !== "N/A"))
+      new Set(reportMachines.map((m) => m.resellerName).filter((r) => r && r !== "N/A"))
     ),
   ];
 
   const filteredMachines = machines.filter(
+    (m) =>
+      resellerFilter === "All Resellers" || m.resellerName === resellerFilter
+  );
+  const filteredReportMachines = reportMachines.filter(
     (m) =>
       resellerFilter === "All Resellers" || m.resellerName === resellerFilter
   );
@@ -588,8 +599,39 @@ export default function ManufacturerConsole() {
       });
       addToast(`User ${firstName} registered successfully as ${role}!`);
       await refreshData();
+      await fetchKycStatus();
     } catch (err: any) {
       addToast(err?.message ?? "Failed to register user.");
+    }
+  };
+
+  const handleDeleteReseller = async (resellerId: string) => {
+    try {
+      await api.user.remove(resellerId);
+      addToast("Reseller deleted successfully.");
+      await fetchKycStatus();
+    } catch (err: any) {
+      addToast(err?.message ?? "Failed to delete reseller.");
+    }
+  };
+
+  const handleEditReseller = async (
+    resellerId: string,
+    firstName: string,
+    lastName: string,
+    email: string
+  ) => {
+    try {
+      await api.user.update(resellerId, {
+        firstName,
+        lastName,
+        emailAddress: email,
+        role: "Reseller",
+      });
+      addToast("Reseller updated successfully.");
+      await fetchKycStatus();
+    } catch (err: any) {
+      addToast(err?.message ?? "Failed to update reseller.");
     }
   };
 
@@ -624,7 +666,55 @@ export default function ManufacturerConsole() {
       {/* ─── HEADER ─── */}
       <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
+            {/* Profile Dropdown (Leftmost) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition cursor-pointer focus:outline-none"
+                title="Account"
+              >
+                <User className="w-4 h-4" />
+              </button>
+              {showProfileDropdown && (
+                <>
+                  <div
+                    className="fixed inset-0 z-55"
+                    onClick={() => setShowProfileDropdown(false)}
+                  />
+                  <div className="absolute left-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-[60] animate-fade-in">
+                    <div className="px-4 py-2 border-b border-gray-100">
+                      <p className="text-xs font-semibold text-gray-900 truncate">Account Settings</p>
+                      <p className="text-[10px] text-gray-500 truncate">{userEmail}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("profile");
+                        setShowProfileDropdown(false);
+                      }}
+                      className="w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer font-medium"
+                    >
+                      <User className="w-3.5 h-3.5 text-gray-500" />
+                      Profile settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleLogout();
+                        setShowProfileDropdown(false);
+                      }}
+                      className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer font-semibold border-t border-gray-100"
+                    >
+                      <LogOut className="w-3.5 h-3.5 text-red-500" />
+                      Logout
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
             <div className="w-7 h-7 rounded flex items-center justify-center bg-blue-600 text-white shrink-0">
               <Cpu className="w-4 h-4" />
             </div>
@@ -648,11 +738,10 @@ export default function ManufacturerConsole() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`px-3 py-2 rounded text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  activeTab === item.id
+                className={`px-3 py-2 rounded text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${activeTab === item.id
                     ? "bg-orange-50 text-orange-700 border border-orange-200"
                     : "text-gray-600 hover:text-gray-900"
-                }`}
+                  }`}
               >
                 {item.label}
               </button>
@@ -661,16 +750,11 @@ export default function ManufacturerConsole() {
 
           <div className="flex items-center gap-3 shrink-0">
             <div className="hidden sm:block text-right">
-              <p className="text-xs font-medium text-gray-600 truncate max-w-[180px]">
+              <p className="text-xs font-semibold text-gray-700">Welcome</p>
+              <p className="text-[10px] text-gray-500 truncate max-w-[150px]">
                 {userEmail}
               </p>
             </div>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-red-50 text-red-600 text-xs font-medium border border-red-200 hover:bg-red-100 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" /> Logout
-            </button>
           </div>
         </div>
       </header>
@@ -700,11 +784,10 @@ export default function ManufacturerConsole() {
                     setActiveTab(item.id);
                     setShowMobileNav(false);
                   }}
-                  className={`w-full text-left rounded-2xl px-4 py-3 text-sm font-medium transition cursor-pointer ${
-                    activeTab === item.id
+                  className={`w-full text-left rounded-2xl px-4 py-3 text-sm font-medium transition cursor-pointer ${activeTab === item.id
                       ? "bg-blue-600 text-white"
                       : "text-gray-700 bg-gray-50 hover:bg-gray-100"
-                  }`}
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -737,39 +820,17 @@ export default function ManufacturerConsole() {
 
       {/* ─── MAIN CONTENT ─── */}
       <main className="max-w-7xl mx-auto px-6 py-6 space-y-4">
-        {activeTab === "stockAlerts" && (
-          <StockAlertsTab
-            machines={machines.map((machine) => ({
-              id: machine.id,
-              nameId: machine.nameId,
-              location: machine.location,
-              availableStock: machine.availableStock,
-              totalCapacity: machine.totalCapacity,
-              maintainerEmail: machine.maintainerEmail,
-              maintainerPhone: machine.maintainerPhone,
-            }))}
-            loading={loading}
-          />
-        )}
-
-        {activeTab === "quotaAlerts" && (
-          <QuotaAlertsTab
-            quotaAlerts={notificationAlerts}
-            loading={loading}
-          />
-        )}
-
         {activeTab === "report" && (
           <ReportTab
-            machines={machines}
-            onlineMachines={onlineMachines}
-            offlineMachines={offlineMachines}
+            machines={reportMachines}
+            onlineMachines={onlineReportMachines}
+            offlineMachines={offlineReportMachines}
             totalRevenue={totalRevenue}
             resellerFilter={resellerFilter}
             setResellerFilter={setResellerFilter}
             resellerNames={resellerNames}
             loading={loading}
-            filteredMachines={filteredMachines}
+            filteredMachines={filteredReportMachines}
             profileKey={profileKey}
             profileSalt={profileSalt}
             handleDownloadQr={handleViewReportQr}
@@ -820,6 +881,8 @@ export default function ManufacturerConsole() {
             loading={loading}
             handleCreateUser={handleCreateUser}
             setActiveTab={setActiveTab}
+            machines={machines}
+            handleDeleteReseller={handleDeleteReseller}
           />
         )}
 

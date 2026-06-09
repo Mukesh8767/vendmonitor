@@ -74,13 +74,12 @@ export default function TransactionsTab({
               <tr className="text-[11px] font-semibold text-gray-700 uppercase tracking-wide">
                 <th className="px-4 py-3 text-left">Transaction ID</th>
                 <th className="px-4 py-3 text-left">Machine ID</th>
-                <th className="px-4 py-3 text-left">Failure Reason</th>
+
                 <th className="px-4 py-3 text-left">Reference</th>
                 <th className="px-4 py-3 text-center">Amount Paid</th>
                 <th className="px-4 py-3 text-center">Payment Mode</th>
                 <th className="px-4 py-3 text-center">Status</th>
                 <th className="px-4 py-3 text-left">Remitter Name</th>
-                <th className="px-4 py-3 text-left">Remitter Phone</th>
                 <th className="px-4 py-3 text-left">Remitter Account</th>
                 <th className="px-4 py-3 text-left">Created Date</th>
               </tr>
@@ -92,11 +91,9 @@ export default function TransactionsTab({
                     {tx.txId}
                   </td>
                   <td className="px-4 py-2.5 font-mono text-[10px] text-gray-500 whitespace-nowrap">
-                    {tx.machineId}
+                    {tx.machineName}
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-gray-500 whitespace-nowrap">
-                    {tx.failureReason}
-                  </td>
+
                   <td className="px-4 py-2.5 text-xs font-semibold text-gray-700 whitespace-nowrap">
                     {tx.reference}
                   </td>
@@ -112,9 +109,7 @@ export default function TransactionsTab({
                   <td className="px-4 py-2.5 text-xs font-semibold text-gray-800 whitespace-nowrap">
                     {tx.remitterName}
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-gray-500 whitespace-nowrap">
-                    {tx.remitterPhone}
-                  </td>
+
                   <td className="px-4 py-2.5 font-mono text-xs text-gray-600 whitespace-nowrap">
                     {tx.remitterAccount}
                   </td>

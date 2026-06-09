@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Cpu, LogOut, Menu, X } from "lucide-react";
+import { Cpu, LogOut, Menu, X, User } from "lucide-react";
 import {
   api,
   clearSession,
@@ -11,8 +11,6 @@ import {
   getStoredSession,
   NotificationLimitAlert,
 } from "../lib/api";
-import StockAlertsTab from "../components/StockAlertsTab";
-import QuotaAlertsTab from "../components/QuotaAlertsTab";
 
 import ReportTab from "./components/ReportTab";
 import TransactionsTab from "./components/TransactionsTab";
@@ -44,6 +42,7 @@ export interface Machine {
 
 export interface Transaction {
   txId: string;
+  machineName: string;
   machineId: string;
   failureReason: string;
   reference: string;
@@ -84,9 +83,6 @@ const NAV_ITEMS: { id: TabType; label: string }[] = [
   { id: "revenue", label: "Revenue" },
   { id: "machines", label: "Machine List" },
   { id: "users", label: "Clients" },
-  { id: "profile", label: "Profile" },
-  { id: "stockAlerts", label: "Stock Alerts" },
-  { id: "quotaAlerts", label: "Quota Alerts" },
 ];
 
 export default function ResellerDashboard() {
@@ -94,6 +90,7 @@ export default function ResellerDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userEmail, setUserEmail] = useState("");
   const [activeTab, setActiveTab] = useState<TabType>("report");
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
 
   /* ─── Profile Tab States ─── */
   const [profileEmail, setProfileEmail] = useState("");
@@ -101,8 +98,7 @@ export default function ResellerDashboard() {
   const [profileLastName, setProfileLastName] = useState("");
   const [profileRole, setProfileRole] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
-  const [profileKey, setProfileKey] = useState("");
-  const [profileSalt, setProfileSalt] = useState("");
+  const [profileLogo, setProfileLogo] = useState("");
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   /* ─── QR Code Preview States ─── */
@@ -116,6 +112,9 @@ export default function ResellerDashboard() {
   const [machines, setMachines] = useState<Machine[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
+  const [totalClientsCount, setTotalClientsCount] = useState(0);
+  const [clientPage, setClientPage] = useState(0);
+  const [clientPageSize, setClientPageSize] = useState(10);
   const [notificationAlerts, setNotificationAlerts] = useState<NotificationLimitAlert[]>([]);
 
   /* ─── Interactivity ─── */
@@ -136,8 +135,7 @@ export default function ResellerDashboard() {
         setProfileLastName(profile.lastName || "");
         setProfileRole(profile.role || "");
         setProfilePhone(profile.phoneNumber || "");
-        setProfileKey(profile.key || "");
-        setProfileSalt(profile.salt || "");
+        setProfileLogo(profile.logo || "");
       }
     } catch (err: any) {
       addToast(err?.message || "Failed to load profile data.");
@@ -153,8 +151,7 @@ export default function ResellerDashboard() {
         lastName: profileLastName.trim(),
         role: profileRole,
         phoneNumber: profilePhone.trim(),
-        key: profileKey.trim(),
-        salt: profileSalt.trim(),
+        logo: profileLogo,
       });
       addToast("Profile successfully updated!");
       await fetchProfile();
@@ -190,7 +187,7 @@ export default function ResellerDashboard() {
         addToast("Failed to retrieve QR code URL.");
       }
     } catch (err: any) {
-      addToast(err?.message || "Failed to generate QR code. Make sure profile Phone, Key and Salt are updated.");
+      addToast(err?.message || "Failed to generate QR code.");
     } finally {
       setQrLoadingId(null);
     }
@@ -224,7 +221,7 @@ export default function ResellerDashboard() {
       const [machinePayload, txPayload, clientPayload, alertPayload] = await Promise.all([
         api.dashboard.machines({ page: 0, size: 200 }),
         api.dashboard.transactions({ page: 0, size: 200 }),
-        api.user.list({ page: 0, size: 200, role: "Client" }),
+        api.user.list({ page: clientPage, size: clientPageSize, role: "Client" }),
         api.machine.notificationAlerts().catch(() => null),
       ]);
 
@@ -255,6 +252,7 @@ export default function ResellerDashboard() {
         getItems<any>(txPayload).map((item) => ({
           txId: item.easebuzzTransactionId ?? item.id ?? "",
           machineId: item.name ?? item.machineId ?? "",
+          machineName: item.machineName ?? item.machineId ?? "",
           failureReason: item.failureReason ?? "N/A",
           reference: item.reference ?? "",
           amountPaid: Number(item.amountPaid ?? 0),
@@ -271,6 +269,9 @@ export default function ResellerDashboard() {
           createdDate: formatDateTime(item.createdTime ?? item.createdDate),
         }))
       );
+
+      const totalCount = clientPayload?.count ?? clientPayload?.Count ?? getItems<any>(clientPayload).length;
+      setTotalClientsCount(totalCount);
 
       setClients(
         getItems<any>(clientPayload).map((item) => {
@@ -355,9 +356,16 @@ export default function ResellerDashboard() {
   ) => {
     try {
       if (editingClientId) {
-        addToast(
-          "Editing client profiles is restricted to Administrators in this version."
-        );
+        await api.user.update(editingClientId, {
+          firstName,
+          lastName,
+          emailAddress: email,
+          phoneNumber: phone,
+          businessName: company,
+          location,
+          role: "Client",
+        });
+        addToast(`Client ${firstName} updated successfully!`);
         setEditingClientId(null);
         setEditingClientData(null);
       } else {
@@ -371,7 +379,7 @@ export default function ResellerDashboard() {
       }
       await refreshData();
     } catch (err: any) {
-      addToast(err?.message || "Failed to register client.");
+      addToast(err?.message || "Failed to save client.");
     }
   };
 
@@ -413,6 +421,11 @@ export default function ResellerDashboard() {
   useEffect(() => {
     if (isAuthenticated) {
       refreshData();
+    }
+  }, [isAuthenticated, clientPage, clientPageSize]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
       fetchProfile();
     }
   }, [isAuthenticated]);
@@ -455,11 +468,22 @@ export default function ResellerDashboard() {
   const offlineMachinesCount = machines.filter(
     (m) => m.status === "OFFLINE"
   ).length;
+
+  const onlineAssignedMachinesCount = assignedMachines.filter(
+    (m) => m.status === "ONLINE"
+  ).length;
+  const offlineAssignedMachinesCount = assignedMachines.filter(
+    (m) => m.status === "OFFLINE"
+  ).length;
+
   const totalVolume = transactions.reduce((sum, t) => sum + t.amountPaid, 0);
   const assignedCount = assignedMachines.length;
   const availableCount = unassignedMachines.length;
 
   const filteredMachines = machines.filter(
+    (m) => resellerFilter === "All Resellers" || m.clientName === resellerFilter
+  );
+  const filteredReportMachines = assignedMachines.filter(
     (m) => resellerFilter === "All Resellers" || m.clientName === resellerFilter
   );
   const filteredTransactions = transactions.filter((t) => {
@@ -593,10 +617,64 @@ export default function ResellerDashboard() {
       {/* ─── STICKY HEADER ─── */}
       <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm shrink-0 select-none">
         <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <div className="w-7 h-7 rounded flex items-center justify-center bg-blue-600 text-white">
-              <Cpu className="w-4 h-4" />
+          <div className="flex items-center gap-3 flex-shrink-0">
+            {/* Profile Dropdown (Leftmost) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition cursor-pointer focus:outline-none"
+                title="Account"
+              >
+                <User className="w-4 h-4" />
+              </button>
+              {showProfileDropdown && (
+                <>
+                  <div
+                    className="fixed inset-0 z-55"
+                    onClick={() => setShowProfileDropdown(false)}
+                  />
+                  <div className="absolute left-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-[60] animate-fade-in">
+                    <div className="px-4 py-2 border-b border-gray-100">
+                      <p className="text-xs font-semibold text-gray-900 truncate">Account Settings</p>
+                      <p className="text-[10px] text-gray-500 truncate">{userEmail}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("profile");
+                        setShowProfileDropdown(false);
+                      }}
+                      className="w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer font-medium"
+                    >
+                      <User className="w-3.5 h-3.5 text-gray-500" />
+                      Profile settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleLogout();
+                        setShowProfileDropdown(false);
+                      }}
+                      className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer font-semibold border-t border-gray-100"
+                    >
+                      <LogOut className="w-3.5 h-3.5 text-red-500" />
+                      Logout
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
+
+            {profileLogo ? (
+              <div className="w-8 h-8 rounded-lg border border-gray-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
+                <img src={profileLogo} alt="Logo" className="w-full h-full object-contain p-0.5" />
+              </div>
+            ) : (
+              <div className="w-7 h-7 rounded flex items-center justify-center bg-blue-600 text-white">
+                <Cpu className="w-4 h-4" />
+              </div>
+            )}
             <div className="leading-tight">
               <p className="text-sm font-bold text-gray-900">VENDMONITOR</p>
               <p className="text-[10px] text-gray-500">Reseller</p>
@@ -631,16 +709,12 @@ export default function ResellerDashboard() {
           </nav>
 
           <div className="flex items-center gap-4 flex-shrink-0">
-            <p className="hidden sm:block text-xs font-medium text-gray-600 truncate">
-              {userEmail}
-            </p>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-red-50 text-red-600 text-xs font-medium border border-red-200 hover:bg-red-100 transition-all cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Logout
-            </button>
+            <div className="hidden sm:block text-right">
+              <p className="text-xs font-semibold text-gray-700">Welcome</p>
+              <p className="text-[10px] text-gray-500 truncate">
+                {userEmail}
+              </p>
+            </div>
           </div>
         </div>
       </header>
@@ -700,37 +774,15 @@ export default function ResellerDashboard() {
 
       {/* ─── MAIN CONTENT BODY ─── */}
       <main className="max-w-7xl mx-auto px-6 py-6 space-y-4 flex-1">
-        {activeTab === "stockAlerts" && (
-          <StockAlertsTab
-            machines={machines.map((machine) => ({
-              id: machine.id,
-              nameId: machine.nameId,
-              location: machine.location,
-              availableStock: machine.availableStock,
-              totalCapacity: machine.stockCapacity,
-              maintainerEmail: machine.maintainerEmail,
-              maintainerPhone: machine.maintainerPhone,
-            }))}
-          />
-        )}
-
-        {activeTab === "quotaAlerts" && (
-          <QuotaAlertsTab
-            quotaAlerts={notificationAlerts}
-          />
-        )}
-
         {activeTab === "report" && (
           <ReportTab
-            machines={machines}
-            onlineMachinesCount={onlineMachinesCount}
-            offlineMachinesCount={offlineMachinesCount}
+            machines={assignedMachines}
+            onlineMachinesCount={onlineAssignedMachinesCount}
+            offlineMachinesCount={offlineAssignedMachinesCount}
             totalVolume={totalVolume}
             resellerFilter={resellerFilter}
             setResellerFilter={setResellerFilter}
-            filteredMachines={filteredMachines}
-            profileKey={profileKey}
-            profileSalt={profileSalt}
+            filteredMachines={filteredReportMachines}
             handleDownloadQr={handleDownloadQr}
             qrLoadingId={qrLoadingId}
           />
@@ -768,8 +820,6 @@ export default function ResellerDashboard() {
             unassignedMachines={unassignedMachines}
             openUpdateModal={openUpdateModal}
             handleUnassignMachine={handleUnassignMachine}
-            profileKey={profileKey}
-            profileSalt={profileSalt}
             handleDownloadQr={handleGenerateQr}
             qrLoadingId={qrLoadingId}
             setShowAssignModal={setShowAssignModal}
@@ -779,8 +829,12 @@ export default function ResellerDashboard() {
         {activeTab === "users" && (
           <ClientsTab
             clients={clients}
+            totalClientsCount={totalClientsCount}
+            clientPage={clientPage}
+            setClientPage={setClientPage}
+            clientPageSize={clientPageSize}
+            setClientPageSize={setClientPageSize}
             handleRegisterClient={handleRegisterClient}
-            startEditClient={startEditClient}
             handleDeleteClient={handleDeleteClient}
             editingClientId={editingClientId}
             cancelClientEdit={cancelClientEdit}
@@ -798,10 +852,8 @@ export default function ResellerDashboard() {
             profileRole={profileRole}
             profilePhone={profilePhone}
             setProfilePhone={setProfilePhone}
-            profileKey={profileKey}
-            setProfileKey={setProfileKey}
-            profileSalt={profileSalt}
-            setProfileSalt={setProfileSalt}
+            profileLogo={profileLogo}
+            setProfileLogo={setProfileLogo}
             isSavingProfile={isSavingProfile}
             handleUpdateProfile={handleUpdateProfile}
           />
