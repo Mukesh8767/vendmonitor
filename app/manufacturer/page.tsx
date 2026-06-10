@@ -635,6 +635,10 @@ export default function ManufacturerConsole() {
     }
   };
 
+  const displayName = profileFirstName || profileLastName
+    ? `${profileFirstName} ${profileLastName}`.trim()
+    : (userEmail || "Manufacturer");
+
   if (!isAuthenticated)
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-orange-50">
@@ -665,15 +669,56 @@ export default function ManufacturerConsole() {
 
       {/* ─── HEADER ─── */}
       <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+          <div className="flex items-center gap-4 shrink-0">
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-blue-600 text-white shrink-0 shadow-md">
+              <Cpu className="w-7 h-7" />
+            </div>
+            <div className="leading-tight">
+              <p className="text-lg font-black tracking-tight text-gray-900">VENDMONITOR</p>
+              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Manufacturer</p>
+            </div>
+          </div>
+
+          {/* Mobile menu button */}
+          <button
+            type="button"
+            onClick={() => setShowMobileNav(true)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 md:hidden cursor-pointer"
+          >
+            <Menu className="w-4 h-4" /> Menu
+          </button>
+
+          <nav className="hidden md:flex items-center gap-1 flex-1 px-6">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`px-3 py-2 rounded text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${activeTab === item.id
+                    ? "bg-orange-50 text-orange-700 border border-orange-200 font-semibold"
+                    : "text-gray-600 hover:text-gray-900"
+                  }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
           <div className="flex items-center gap-3 shrink-0">
-            {/* Profile Dropdown (Leftmost) */}
+            <div className="hidden sm:block text-right">
+              <p className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">Welcome</p>
+              <p className="text-xs font-semibold text-gray-800 truncate max-w-[150px]" title={displayName}>
+                {displayName}
+              </p>
+            </div>
+
+            {/* Profile Dropdown (Right-aligned) */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition cursor-pointer focus:outline-none"
-                title="Account"
+                className="w-9 h-9 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition cursor-pointer focus:outline-none shadow-sm"
+                title="Account Settings"
               >
                 <User className="w-4 h-4" />
               </button>
@@ -683,10 +728,10 @@ export default function ManufacturerConsole() {
                     className="fixed inset-0 z-55"
                     onClick={() => setShowProfileDropdown(false)}
                   />
-                  <div className="absolute left-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-[60] animate-fade-in">
-                    <div className="px-4 py-2 border-b border-gray-100">
-                      <p className="text-xs font-semibold text-gray-900 truncate">Account Settings</p>
-                      <p className="text-[10px] text-gray-500 truncate">{userEmail}</p>
+                  <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-[60] animate-fade-in">
+                    <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50/50">
+                      <p className="text-xs font-bold text-gray-900 truncate">{displayName}</p>
+                      <p className="text-[10px] text-gray-500 truncate mt-0.5">{userEmail}</p>
                     </div>
                     <button
                       type="button"
@@ -705,7 +750,7 @@ export default function ManufacturerConsole() {
                         handleLogout();
                         setShowProfileDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer font-semibold border-t border-gray-100"
+                      className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer font-bold border-t border-gray-100 mt-1"
                     >
                       <LogOut className="w-3.5 h-3.5 text-red-500" />
                       Logout
@@ -713,47 +758,6 @@ export default function ManufacturerConsole() {
                   </div>
                 </>
               )}
-            </div>
-
-            <div className="w-7 h-7 rounded flex items-center justify-center bg-blue-600 text-white shrink-0">
-              <Cpu className="w-4 h-4" />
-            </div>
-            <div className="leading-tight">
-              <p className="text-sm font-bold text-gray-900">VENDMONITOR</p>
-              <p className="text-[10px] text-gray-500">Manufacturer</p>
-            </div>
-          </div>
-
-          {/* Mobile menu button */}
-          <button
-            type="button"
-            onClick={() => setShowMobileNav(true)}
-            className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 md:hidden"
-          >
-            <Menu className="w-4 h-4" /> Menu
-          </button>
-
-          <nav className="hidden md:flex items-center gap-1 flex-1 px-6">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`px-3 py-2 rounded text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${activeTab === item.id
-                    ? "bg-orange-50 text-orange-700 border border-orange-200"
-                    : "text-gray-600 hover:text-gray-900"
-                  }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:block text-right">
-              <p className="text-xs font-semibold text-gray-700">Welcome</p>
-              <p className="text-[10px] text-gray-500 truncate max-w-[150px]">
-                {userEmail}
-              </p>
             </div>
           </div>
         </div>

@@ -70,7 +70,7 @@ async function request<T>(path: string, init: RequestInit = {}, query?: Query): 
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(buildUrl(path, query), { ...init, headers });
+  const response = await fetch(buildUrl(path, query), { cache: "no-store", ...init, headers });
   const text = await response.text();
   let payload: any = text;
 

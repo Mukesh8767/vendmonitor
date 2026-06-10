@@ -587,6 +587,10 @@ export default function ResellerDashboard() {
     }
   };
 
+  const displayName = profileFirstName || profileLastName
+    ? `${profileFirstName} ${profileLastName}`.trim()
+    : (userEmail || "Reseller");
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -616,68 +620,20 @@ export default function ResellerDashboard() {
 
       {/* ─── STICKY HEADER ─── */}
       <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm shrink-0 select-none">
-        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3 flex-shrink-0">
-            {/* Profile Dropdown (Leftmost) */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition cursor-pointer focus:outline-none"
-                title="Account"
-              >
-                <User className="w-4 h-4" />
-              </button>
-              {showProfileDropdown && (
-                <>
-                  <div
-                    className="fixed inset-0 z-55"
-                    onClick={() => setShowProfileDropdown(false)}
-                  />
-                  <div className="absolute left-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-[60] animate-fade-in">
-                    <div className="px-4 py-2 border-b border-gray-100">
-                      <p className="text-xs font-semibold text-gray-900 truncate">Account Settings</p>
-                      <p className="text-[10px] text-gray-500 truncate">{userEmail}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("profile");
-                        setShowProfileDropdown(false);
-                      }}
-                      className="w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer font-medium"
-                    >
-                      <User className="w-3.5 h-3.5 text-gray-500" />
-                      Profile settings
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleLogout();
-                        setShowProfileDropdown(false);
-                      }}
-                      className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer font-semibold border-t border-gray-100"
-                    >
-                      <LogOut className="w-3.5 h-3.5 text-red-500" />
-                      Logout
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
+        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+          <div className="flex items-center gap-4 flex-shrink-0">
             {profileLogo ? (
-              <div className="w-8 h-8 rounded-lg border border-gray-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
-                <img src={profileLogo} alt="Logo" className="w-full h-full object-contain p-0.5" />
+              <div className="w-14 h-14 rounded-xl border border-gray-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+                <img src={profileLogo} alt="Logo" className="w-full h-full object-contain p-1" />
               </div>
             ) : (
-              <div className="w-7 h-7 rounded flex items-center justify-center bg-blue-600 text-white">
-                <Cpu className="w-4 h-4" />
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-blue-600 text-white shrink-0 shadow-md">
+                <Cpu className="w-7 h-7" />
               </div>
             )}
             <div className="leading-tight">
-              <p className="text-sm font-bold text-gray-900">VENDMONITOR</p>
-              <p className="text-[10px] text-gray-500">Reseller</p>
+              <p className="text-lg font-black tracking-tight text-gray-900">VENDMONITOR</p>
+              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Reseller</p>
             </div>
           </div>
 
@@ -708,12 +664,60 @@ export default function ResellerDashboard() {
             })}
           </nav>
 
-          <div className="flex items-center gap-4 flex-shrink-0">
+          <div className="flex items-center gap-3 flex-shrink-0">
             <div className="hidden sm:block text-right">
-              <p className="text-xs font-semibold text-gray-700">Welcome</p>
-              <p className="text-[10px] text-gray-500 truncate">
-                {userEmail}
+              <p className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">Welcome</p>
+              <p className="text-xs font-semibold text-gray-800 truncate max-w-[150px]" title={displayName}>
+                {displayName}
               </p>
+            </div>
+
+            {/* Profile Dropdown (Right-aligned) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                className="w-9 h-9 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition cursor-pointer focus:outline-none shadow-sm"
+                title="Account Settings"
+              >
+                <User className="w-4 h-4" />
+              </button>
+              {showProfileDropdown && (
+                <>
+                  <div
+                    className="fixed inset-0 z-55"
+                    onClick={() => setShowProfileDropdown(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-[60] animate-fade-in">
+                    <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50/50">
+                      <p className="text-xs font-bold text-gray-900 truncate">{displayName}</p>
+                      <p className="text-[10px] text-gray-500 truncate mt-0.5">{userEmail}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("profile");
+                        setShowProfileDropdown(false);
+                      }}
+                      className="w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer font-medium"
+                    >
+                      <User className="w-3.5 h-3.5 text-gray-500" />
+                      Profile settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleLogout();
+                        setShowProfileDropdown(false);
+                      }}
+                      className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer font-bold border-t border-gray-100 mt-1"
+                    >
+                      <LogOut className="w-3.5 h-3.5 text-red-500" />
+                      Logout
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
